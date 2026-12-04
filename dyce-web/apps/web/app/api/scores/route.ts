@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sql } from '@vercel/postgres';
+import { supabase } from '@/lib/supabase';
 import { z } from 'zod';
 
 const SubmitScoreSchema = z.object({
-  venueId: z.string().uuid(),
+  venueId: z.string().min(1),
   game: z.string().min(1).max(64),
   score: z.number().int().min(0),
   playerName: z.string().min(1).max(64).optional(),
@@ -24,17 +24,18 @@ export async function POST(req: NextRequest) {
 
   const { venueId, game, score, playerName } = parsed.data;
 
-  try {
-    const result = await sql`
-      INSERT INTO scores (venue_id, game, score, player_name)
-      VALUES (${venueId}, ${game}, ${score}, ${playerName ?? null})
-      RETURNING id, created_at
-    `;
-    return NextResponse.json({ id: result.rows[0].id }, { status: 201 });
-  } catch (err) {
-    console.error('[scores POST]', err);
+  const { data, error } = await supabase
+    .from('scores')
+    .insert({ venue_id: venueId, game, score, player_name: playerName ?? null })
+    .select('id, created_at')
+    .single();
+
+  if (error) {
+    console.error('[scores POST]', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
+
+  return NextResponse.json({ id: data.id }, { status: 201 });
 }
 
 export async function GET(req: NextRequest) {
@@ -47,18 +48,19 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'venueId and game are required' }, { status: 400 });
   }
 
-  try {
-    const result = await sql`
-      SELECT id, score, player_name, created_at
-      FROM scores
-      WHERE venue_id = ${venueId}
-        AND game = ${game}
-      ORDER BY score DESC, created_at ASC
-      LIMIT ${limit}
-    `;
-    return NextResponse.json({ scores: result.rows });
-  } catch (err) {
-    console.error('[scores GET]', err);
+  const { data, error } = await supabase
+    .from('scores')
+    .select('id, score, player_name, created_at')
+    .eq('venue_id', venueId)
+    .eq('game', game)
+    .order('score', { ascending: false })
+    .order('created_at', { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error('[scores GET]', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
+
+  return NextResponse.json({ scores: data });
 }

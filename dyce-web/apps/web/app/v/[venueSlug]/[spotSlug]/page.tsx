@@ -1,5 +1,5 @@
 import { type Metadata } from 'next';
-import { sql } from '@vercel/postgres';
+import { createClient } from '@supabase/supabase-js';
 import Link from 'next/link';
 
 type Params = { venueSlug: string; spotSlug: string };
@@ -19,22 +19,36 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 type VenueRow = { id: string; name: string; type: string };
 type SpotRow = { id: string; name: string; game: string };
 
+function getSupabase() {
+  return createClient(
+    process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? '',
+    process.env['SUPABASE_SERVICE_ROLE_KEY'] ?? '',
+    { auth: { persistSession: false } },
+  );
+}
+
 async function getVenueAndSpot(venueSlug: string, spotSlug: string) {
   try {
-    const venueResult = await sql<VenueRow>`
-      SELECT id, name, type FROM venues WHERE slug = ${venueSlug} LIMIT 1
-    `;
-    const venue = venueResult.rows[0] ?? null;
+    const sb = getSupabase();
+
+    const { data: venue } = await sb
+      .from('venues')
+      .select('id, name, type')
+      .eq('slug', venueSlug)
+      .single<VenueRow>();
+
     if (!venue) return { venue: null, spot: null };
 
-    const spotResult = await sql<SpotRow>`
-      SELECT id, name, game FROM spots
-      WHERE venue_id = ${venue.id} AND slug = ${spotSlug}
-      LIMIT 1
-    `;
-    return { venue, spot: spotResult.rows[0] ?? null };
+    const { data: spot } = await sb
+      .from('spots')
+      .select('id, name, game')
+      .eq('venue_id', venue.id)
+      .eq('slug', spotSlug)
+      .single<SpotRow>();
+
+    return { venue, spot };
   } catch {
-    // DB not configured yet — return mock for local dev
+    // DB not configured — return mock for local dev
     return {
       venue: { id: venueSlug, name: venueSlug, type: 'bar' },
       spot: { id: spotSlug, name: `Table ${spotSlug}`, game: 'all' },
@@ -64,10 +78,17 @@ const GAMES = [
     desc: '2–4 players · multiplayer',
     color: '#9b59b6',
   },
+  {
+    slug: 'mini-golf',
+    name: 'Mini Golf',
+    emoji: '⛳',
+    desc: '9 holes · beat par · solo',
+    color: '#2ecc71',
+  },
 ];
 
 const waitlistMode = process.env['WAITLIST_MODE'] === 'true';
-const launchMode = process.env['LAUNCH_MODE'] ?? 'ar'; // 'ar' | 'waitlist'
+const launchMode = process.env['LAUNCH_MODE'] ?? 'ar';
 
 export default async function VenueSpotPage({ params }: { params: Promise<Params> }) {
   const { venueSlug, spotSlug } = await params;
@@ -97,10 +118,7 @@ export default async function VenueSpotPage({ params }: { params: Promise<Params
           <p style={subStyle}>
             Be first to play AR games right on your table — no app needed.
           </p>
-          <Link
-            href={`/waitlist?venue=${venueSlug}&spot=${spotSlug}`}
-            style={primaryBtnStyle}
-          >
+          <Link href={`/waitlist?venue=${venueSlug}&spot=${spotSlug}`} style={primaryBtnStyle}>
             Join the waitlist →
           </Link>
         </div>
@@ -108,9 +126,8 @@ export default async function VenueSpotPage({ params }: { params: Promise<Params
     );
   }
 
-  const availableGames = spot?.game === 'all'
-    ? GAMES
-    : GAMES.filter((g) => g.slug === spot?.game);
+  const availableGames =
+    spot?.game === 'all' ? GAMES : GAMES.filter((g) => g.slug === spot?.game);
 
   return (
     <main style={pageStyle}>
@@ -124,7 +141,9 @@ export default async function VenueSpotPage({ params }: { params: Promise<Params
       </div>
 
       {/* Game picker */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 360 }}>
+      <div
+        style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 360 }}
+      >
         {availableGames.map((game) => (
           <Link
             key={game.slug}
@@ -146,9 +165,7 @@ export default async function VenueSpotPage({ params }: { params: Promise<Params
       {/* Download banner */}
       <div style={downloadBannerStyle}>
         <div>
-          <div style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>
-            Want more games?
-          </div>
+          <div style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>Want more games?</div>
           <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>
             Download Dyce for the full experience
           </div>
@@ -179,7 +196,6 @@ const pageStyle: React.CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   padding: '32px 20px 100px',
-  gap: 0,
 };
 
 const cardStyle: React.CSSProperties = {
@@ -228,7 +244,6 @@ function gameCardStyle(accent: string): React.CSSProperties {
     border: `1.5px solid ${accent}44`,
     borderRadius: 16,
     cursor: 'pointer',
-    transition: 'transform 0.1s',
   };
 }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sql } from '@vercel/postgres';
+import { supabase } from '@/lib/supabase';
 import { z } from 'zod';
 
 const WaitlistBody = z.object({
@@ -24,17 +24,23 @@ export async function POST(req: NextRequest) {
 
   const { email, name, venueSlug, spotSlug } = parsed.data;
 
-  try {
-    await sql`
-      INSERT INTO waitlist (email, name, venue_slug, spot_slug)
-      VALUES (${email}, ${name ?? null}, ${venueSlug ?? null}, ${spotSlug ?? null})
-      ON CONFLICT (email) DO UPDATE
-        SET name = COALESCE(EXCLUDED.name, waitlist.name),
-            updated_at = NOW()
-    `;
-    return NextResponse.json({ ok: true }, { status: 201 });
-  } catch (err) {
-    console.error('[waitlist POST]', err);
+  const { error } = await supabase
+    .from('waitlist')
+    .upsert(
+      {
+        email,
+        name: name ?? null,
+        venue_slug: venueSlug ?? null,
+        spot_slug: spotSlug ?? null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'email', ignoreDuplicates: false },
+    );
+
+  if (error) {
+    console.error('[waitlist POST]', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
+
+  return NextResponse.json({ ok: true }, { status: 201 });
 }
