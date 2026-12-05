@@ -85,6 +85,13 @@ const GAMES = [
     desc: '9 holes · beat par · solo',
     color: '#2ecc71',
   },
+  {
+    slug: 'ludo',
+    name: 'Ludo',
+    emoji: '🎲',
+    desc: '2–4 players · pass-and-play · bots',
+    color: '#e67e22',
+  },
 ];
 
 const waitlistMode = process.env['WAITLIST_MODE'] === 'true';
