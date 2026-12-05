@@ -99,6 +99,13 @@ const GAMES = [
     desc: '2 players · pass-and-play · classic pool',
     color: '#1a7a40',
   },
+  {
+    slug: 'darts',
+    name: 'Darts',
+    emoji: '🎯',
+    desc: '501 double-out · 2 players · pass-and-play',
+    color: '#c0392b',
+  },
 ];
 
 const waitlistMode = process.env['WAITLIST_MODE'] === 'true';
