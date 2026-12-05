@@ -11,8 +11,6 @@
   },
   "dependencies": {
     "@ar-shared/schemas": "workspace:*",
-    "@dyce/games": "file:../../../dyce-backend/packages/games",
-    "@dyce/shared": "file:../../../dyce-backend/packages/shared",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@supabase/supabase-js": "^2.49.4",
