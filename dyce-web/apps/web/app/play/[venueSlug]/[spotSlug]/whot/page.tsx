@@ -111,8 +111,8 @@ export default function WhotPage() {
         if (s.phase === 'finished') setPhase('finished');
       });
 
-      colyseusRoom.onError((code: number, msg: string) => {
-        setErrorMsg(`Room error ${code}: ${msg}`);
+      colyseusRoom.onError((code: number, msg?: string) => {
+        setErrorMsg(`Room error ${code}: ${msg ?? ''}`);
         setPhase('error');
       });
 
