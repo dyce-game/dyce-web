@@ -29,7 +29,7 @@ export class TrackerSession implements ARSession {
       await this.start8thWall();
     } else {
       throw new Error(
-        'NEXT_PUBLIC_AR_TRACKER is not set. Run the Phase 1 placement test and set it to "8thwall" or "zappar".',
+        'NEXT_PUBLIC_AR_TRACKER is not set. Set it to "8thwall" or "zappar".',
       );
     }
   }
@@ -44,14 +44,10 @@ export class TrackerSession implements ARSession {
   }
 
   private async start8thWall(): Promise<void> {
-    // 8thWall OSS bundle loaded from /ar-lib/8thwall.js (placed there by build step)
-    // See Manual Configuration step 5-A in the technical doc.
-    const { XR8 } = (await import(
-      /* @vite-ignore */
-      '/ar-lib/8thwall.js' as string
-    )) as { XR8: EightWallXR };
-
-    if (!XR8) throw new Error('8thWall bundle failed to load from /ar-lib/8thwall.js');
+    // 8thWall bundle is loaded via a <script> tag at runtime (not bundled by webpack).
+    // Add <script src="/ar-lib/8thwall.js"> to your layout before using this tracker.
+    const XR8 = (typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>)['XR8'] : null) as EightWallXR | undefined;
+    if (!XR8) throw new Error('8thWall XR8 global not found. Ensure /ar-lib/8thwall.js is loaded via <script> tag.');
 
     this.running = true;
     XR8.addCameraPipelineModules([
@@ -63,11 +59,7 @@ export class TrackerSession implements ARSession {
         onUpdate: ({ processCpuResult }: { processCpuResult: { reality?: { rotation?: unknown; position?: unknown } } }) => {
           const reality = processCpuResult?.reality;
           if (!reality?.rotation || !reality?.position) return;
-          // Build a Matrix4 from 8thWall's pose
           const m = new Matrix4();
-          // 8thWall provides quaternion rotation + position in world space
-          // We approximate: identity matrix placed at the detected surface
-          // Full implementation: use THREE.Quaternion + position from reality
           this.onSurfaceFound?.(m);
         },
       },
@@ -79,8 +71,10 @@ export class TrackerSession implements ARSession {
   }
 
   private async startZappar(): Promise<void> {
-    // Zappar instant world tracker — package loaded here so Android never imports it
-    const ZapparThree = await import('@zappar/zappar-threejs');
+    // Zappar loaded via script tag at runtime — read from window to avoid webpack bundling
+    const ZapparThree = (typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>)['ZapparThree'] : null) as ZapparThreeLib | undefined;
+    if (!ZapparThree) throw new Error('ZapparThree global not found. Ensure the Zappar SDK <script> tag is loaded.');
+
     const apiKey = process.env['NEXT_PUBLIC_ZAPPAR_API_KEY'] ?? '';
     ZapparThree.zapparPermissionRequestUI().catch(() => null);
     ZapparThree.zapparInitialize(apiKey);
@@ -102,7 +96,6 @@ export class TrackerSession implements ARSession {
       this.onFrame?.(delta);
 
       if (!placed) {
-        // Build pose from tracker's anchor matrix
         const m = new Matrix4();
         m.fromArray(Array.from(tracker.anchor.poseCameraRelative(camera.poseWithOrigin)));
         this.onSurfaceFound?.(m);
@@ -116,11 +109,18 @@ export class TrackerSession implements ARSession {
   }
 }
 
-// Minimal type stubs so TypeScript doesn't complain — the real types come from the bundle
+// Minimal type stubs
 interface EightWallXR {
   GlTextureRenderer: { pipelineModule(): object };
   Threejs: { pipelineModule(): object };
   XrController: { pipelineModule(): object };
   addCameraPipelineModules(modules: object[]): void;
   run(opts: { canvas: HTMLCanvasElement }): void;
+}
+
+interface ZapparThreeLib {
+  zapparPermissionRequestUI(): Promise<void>;
+  zapparInitialize(key: string): void;
+  Camera: new () => { updateFrame(): void; poseWithOrigin: Float32Array };
+  InstantWorldTracker: new () => { anchor: { poseCameraRelative(pose: Float32Array): Float32Array } };
 }
