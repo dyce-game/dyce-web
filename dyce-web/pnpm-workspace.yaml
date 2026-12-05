@@ -2,6 +2,6 @@ packages:
   - 'apps/*'
   - 'packages/*'
 allowBuilds:
-  bufferutil: set this to true or false
-  core-js: set this to true or false
-  sharp: set this to true or false
+  bufferutil: true
+  core-js: true
+  sharp: true
