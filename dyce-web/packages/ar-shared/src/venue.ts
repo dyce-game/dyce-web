@@ -1,6 +1,16 @@
 import { z } from 'zod';
 
-export const GameSlug = z.enum(['cup-pong', 'block-game', 'whot', 'mini-golf', 'ludo', '8-ball']);
+export const GameSlug = z.enum([
+  'cup-pong',
+  'block-game',
+  'whot',
+  'mini-golf',
+  'ludo',
+  'eight-ball',
+  'darts',
+  'basketball',
+  'archery',
+]);
 export type GameSlug = z.infer<typeof GameSlug>;
 
 export const VenueType = z.enum(['restaurant', 'cafe', 'park', 'bar', 'other']);
@@ -41,7 +51,7 @@ export const SubmitScoreSchema = z.object({
   spotId: z.string().uuid().optional(),
   game: GameSlug,
   score: z.number().int().min(0),
-  deviceId: z.string().min(1),
+  deviceId: z.string().min(1).optional(),
 });
 export type SubmitScore = z.infer<typeof SubmitScoreSchema>;
 
