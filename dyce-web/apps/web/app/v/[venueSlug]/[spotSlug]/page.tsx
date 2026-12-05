@@ -113,6 +113,13 @@ const GAMES = [
     desc: '60 seconds · swipe to shoot · beat your score',
     color: '#e67e22',
   },
+  {
+    slug: 'archery',
+    name: 'Archery',
+    emoji: '🏹',
+    desc: '10 arrows · aim for gold · mind the wind',
+    color: '#27ae60',
+  },
 ];
 
 const waitlistMode = process.env['WAITLIST_MODE'] === 'true';
