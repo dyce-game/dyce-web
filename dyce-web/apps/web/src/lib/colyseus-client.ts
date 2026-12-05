@@ -1,16 +1,16 @@
 'use client';
 
-import Colyseus from 'colyseus.js';
+import { Client } from 'colyseus.js';
 import type { Room } from 'colyseus.js';
 
-let _client: Colyseus.Client | null = null;
+let _client: Client | null = null;
 
-function getClient(): Colyseus.Client {
+function getClient(): Client {
   if (!_client) {
     const url = process.env['NEXT_PUBLIC_GAME_SERVER_URL'] ?? 'ws://localhost:2567';
     // Colyseus expects ws:// or wss://
     const wsUrl = url.replace(/^http/, 'ws');
-    _client = new Colyseus.Client(wsUrl);
+    _client = new Client(wsUrl);
   }
   return _client;
 }
