@@ -9,4 +9,14 @@ export type AREventName =
   | 'game_finished'
   | 'player_dropped'
   | 'download_tapped'
-  | 'waitlist_joined';
+  | 'waitlist_joined'
+  | 'archery_game_over'
+  | 'archery_start'
+  | 'basketball_game_over'
+  | 'basketball_start'
+  | 'darts_game_over'
+  | 'darts_start'
+  | 'eight_ball_game_over'
+  | 'eight_ball_start'
+  | 'ludo_game_over'
+  | 'ludo_start';
