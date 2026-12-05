@@ -62,7 +62,7 @@ export class WebXRSession implements ARSession {
     this.onFrame?.(delta);
 
     if (this.hitTestSource) {
-      const refSpace = this.xrSession.requestReferenceSpace('local') as unknown as XRReferenceSpace;
+      this.xrSession.requestReferenceSpace('local');
       const results = frame.getHitTestResults(this.hitTestSource);
       if (results.length > 0) {
         // We need a local reference space for the pose — use a sync approach via viewer

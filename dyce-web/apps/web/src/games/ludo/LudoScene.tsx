@@ -8,7 +8,6 @@ import {
   botMove,
   validMoves,
   COLORS,
-  ENTRY,
   HOME_COL_START,
   FINISHED,
   YARD,

@@ -6,7 +6,6 @@ import {
   shoot,
   tick,
   ballColor,
-  ballGroup,
   POCKETS,
   TABLE_W,
   TABLE_H,
@@ -176,7 +175,6 @@ export default function EightBallScene({ onGameOver }: Props) {
 
   const { groups, turn } = state;
   const myGroup = groups[turn];
-  const oppGroup = groups[turn === 0 ? 1 : 0];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 16 }}>

@@ -2,13 +2,12 @@
 
 import { useRef, useState, useCallback } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Vector3, Matrix4, Mesh } from 'three';
+import { Matrix4, Mesh } from 'three';
 import {
   initialState,
   simulateThrow,
   applyThrow,
   isGameOver,
-  buildCups,
   type GameState,
   type Vec3,
 } from './engine';
@@ -31,7 +30,7 @@ export function CupPongScene({ anchorPose, onScore, onGameOver }: Props) {
   const [gameState, setGameState] = useState<GameState>(initialState(10));
   const [ballPos, setBallPos] = useState<Vec3 | null>(null);
   const [ballAnim, setBallAnim] = useState<BallAnim>({ trajectory: [], frame: 0, active: false });
-  const [feedbackMsg, setFeedbackMsg] = useState<string>('');
+  const [, setFeedbackMsg] = useState<string>('');
   const { size } = useThree();
 
   const dragStart = useRef<{ x: number; y: number } | null>(null);

@@ -89,7 +89,7 @@ export function MiniGolfScene({ anchorPose, onHoleComplete, onGameOver }: Props)
     }
 
     // Drag back = shoot forward (invert direction)
-    const vel: Vec2 = { x: (-dx / (aim.currentX - aim.startX || 1)) * speed, z: (-dz / (aim.currentY - aim.startY || 1)) * speed };
+    // vel computed below from normalized direction
     // Re-normalize direction × speed
     const mag = Math.sqrt((aim.currentX - aim.startX) ** 2 + (aim.currentY - aim.startY) ** 2);
     const finalVel: Vec2 = {
@@ -99,7 +99,7 @@ export function MiniGolfScene({ anchorPose, onHoleComplete, onGameOver }: Props)
 
     setAim((a) => ({ ...a, dragging: false }));
 
-    const { state: nextGame, trajectory, holed } = putt(game, finalVel);
+    const { state: nextGame, trajectory } = putt(game, finalVel);
     setBallAnim({ trajectory: [game.ball.pos, ...trajectory], frame: 0, active: true });
     setGame(nextGame);
 

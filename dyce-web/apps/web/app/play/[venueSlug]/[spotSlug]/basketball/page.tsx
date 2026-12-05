@@ -67,7 +67,7 @@ export default function BasketballPage() {
         <div style={cardStyle}>
           <div style={{ fontSize: 64, marginBottom: 8 }}>🏆</div>
           <h1 style={headingStyle}>{finalScore} pts</h1>
-          <p style={subStyle}>Time's up!</p>
+          <p style={subStyle}>Time&apos;s up!</p>
           <button
             onClick={() => { setFinalScore(null); setStarted(false); }}
             style={primaryBtnStyle}

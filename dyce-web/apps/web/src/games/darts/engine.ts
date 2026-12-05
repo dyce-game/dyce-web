@@ -104,7 +104,7 @@ export function throwDart(
   const actualR = Math.sqrt(nx * nx + ny * ny);
   const actualTheta = Math.atan2(ny, nx);
 
-  const segment = resolveSegment(actualR, actualTheta) ?? { sector: 1 as number, multiplier: 1 as 1 };
+  const segment = resolveSegment(actualR, actualTheta) ?? { sector: 1 as const, multiplier: 1 as const };
   const points = resolveSegment(actualR, actualTheta) ? segmentPoints(segment as Segment) : 0;
 
   const thrown: Throw = {
@@ -196,7 +196,6 @@ export function throwDart(
     };
   }
 
-  const updatedPlayer: PlayerState = { ...player, score: player.score }; // score updated at end of visit
   return {
     ...state,
     currentVisit: visitSoFar,

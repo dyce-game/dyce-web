@@ -177,7 +177,6 @@ export default function ArcheryScene({ onGameOver }: Props) {
   }, [state.phase, aimPos, onGameOver]);
 
   const { totalScore, arrowsLeft, wind, phase } = state;
-  const arrowsFired = TOTAL_ARROWS - arrowsLeft;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 16, fontFamily: 'sans-serif' }}>

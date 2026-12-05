@@ -15,7 +15,6 @@ import {
   R_DOUBLE_OUTER,
   R_SINGLE_INNER,
   type DartsState,
-  type Throw,
 } from './engine';
 
 type Props = {
@@ -128,7 +127,7 @@ export default function DartsScene({ onGameOver }: Props) {
   const [aimPos, setAimPos] = useState<{ x: number; y: number } | null>(null);
 
   // Collect all dart hit positions for drawing
-  const dartMarkers = state.currentVisit.map((t, i) => {
+  const dartMarkers = state.currentVisit.map((t) => {
     const { x, y } = toXY(t.actual.r, t.actual.theta);
     return { x, y, color: PLAYER_COLORS[state.turn] };
   });

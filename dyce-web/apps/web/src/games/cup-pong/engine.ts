@@ -65,7 +65,7 @@ export function simulateThrow(
 ): { result: ThrowResult; trajectory: Vec3[] } {
   const trajectory: Vec3[] = [];
   let pos = { ...launchPos };
-  let vel = { ...velocity };
+  const vel = { ...velocity };
   let t = 0;
   const maxT = 3; // 3 seconds max flight
 
