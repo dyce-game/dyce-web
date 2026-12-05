@@ -5,7 +5,6 @@ import {
   initialState,
   releaseArrow,
   RINGS,
-  TOTAL_ARROWS,
   scoreRating,
   type ArcheryState,
   type Vec2,
