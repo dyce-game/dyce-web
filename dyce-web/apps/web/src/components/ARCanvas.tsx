@@ -25,7 +25,11 @@ function SceneInner({
   onPlaced,
   onFailed,
   children,
-}: Omit<Props, 'children'> & { children: React.ReactNode }) {
+  startFnRef,
+}: Omit<Props, 'children'> & {
+  children: React.ReactNode;
+  startFnRef: React.MutableRefObject<(() => void) | null>;
+}) {
   const { gl } = useThree();
   const [state, setState] = useState<ScanState>('scanning');
   const [anchorPose, setAnchorPose] = useState<Matrix4 | null>(null);
@@ -34,13 +38,12 @@ function SceneInner({
   const tapped = useRef(false);
 
   useEffect(() => {
-    // Wire up the renderer for WebXR
+    // Wire up the renderer for WebXR — must happen before start()
     if (mode === 'webxr') {
       (session as unknown as { renderer: typeof gl }).renderer = gl;
     }
 
     session.onSurfaceFound = (pose) => {
-      // Keep the latest reticle pose until user taps
       setAnchorPose(pose.clone());
     };
 
@@ -48,20 +51,28 @@ function SceneInner({
       setState((s) => (s === 'scanning' ? 'failed' : s));
     };
 
-    failTimer.current = setTimeout(() => {
-      if (!tapped.current) {
+    // Expose start to the parent button so it fires inside a user-gesture handler.
+    // navigator.xr.requestSession('immersive-ar') requires transient user activation;
+    // calling it from useEffect (after paint) drops the activation and the browser
+    // silently denies camera access.
+    startFnRef.current = () => {
+      startedAt.current = Date.now();
+      failTimer.current = setTimeout(() => {
+        if (!tapped.current) {
+          setState('failed');
+          onFailed?.();
+        }
+      }, 15_000);
+
+      void session.start().catch(() => {
         setState('failed');
         onFailed?.();
-      }
-    }, 15_000);
-
-    void session.start().catch(() => {
-      setState('failed');
-      onFailed?.();
-    });
+      });
+    };
 
     return () => {
       session.stop();
+      startFnRef.current = null;
       if (failTimer.current) clearTimeout(failTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,6 +129,20 @@ function SceneInner({
 
 export function ARCanvas({ mode, session, children, onPlaced, onFailed }: Props) {
   const [scanState, setScanState] = useState<ScanState>('scanning');
+  // arStarted: false = show splash; true = session.start() was triggered by user tap
+  const [arStarted, setArStarted] = useState(mode === 'fallback');
+  // Populated by SceneInner once the R3F renderer is ready
+  const startFnRef = useRef<(() => void) | null>(null);
+
+  function handleStartAR() {
+    // Call session.start() synchronously inside this click handler so the browser
+    // sees a valid user gesture for navigator.xr.requestSession('immersive-ar').
+    setArStarted(true);
+    // startFnRef is set by SceneInner's useEffect when the Canvas is ready.
+    // Because we render the Canvas below the splash (visibility:hidden), it's
+    // already mounted and startFnRef.current is populated before the user taps.
+    startFnRef.current?.();
+  }
 
   return (
     <div style={{ position: 'fixed', inset: 0, touchAction: 'none' }}>
@@ -133,14 +158,23 @@ export function ARCanvas({ mode, session, children, onPlaced, onFailed }: Props)
         />
       )}
 
+      {/* Canvas is always mounted so the R3F renderer (gl) is available before the
+          user taps Start AR. We just hide it until they do. */}
       <Canvas
-        style={{ position: 'absolute', inset: 0, zIndex: 1, background: 'transparent' }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 1,
+          background: 'transparent',
+          visibility: arStarted ? 'visible' : 'hidden',
+        }}
         gl={{ alpha: true, antialias: true }}
         camera={{ fov: 70, near: 0.01, far: 100 }}
       >
         <SceneInner
           mode={mode}
           session={session}
+          startFnRef={startFnRef}
           onPlaced={(pose, ms) => {
             setScanState('placed');
             onPlaced?.(pose, ms);
@@ -153,6 +187,66 @@ export function ARCanvas({ mode, session, children, onPlaced, onFailed }: Props)
           {children}
         </SceneInner>
       </Canvas>
+
+      {/* Start AR splash — shown until the user taps (non-fallback modes only) */}
+      {!arStarted && mode !== 'fallback' && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#000',
+            zIndex: 20,
+            gap: 20,
+          }}
+        >
+          <div style={{ fontSize: 56 }}>📷</div>
+          <p
+            style={{
+              color: '#fff',
+              fontSize: 18,
+              fontWeight: 700,
+              margin: 0,
+              textAlign: 'center',
+              maxWidth: 260,
+            }}
+          >
+            Tap to start AR
+          </p>
+          <p
+            style={{
+              color: 'rgba(255,255,255,0.55)',
+              fontSize: 14,
+              margin: 0,
+              textAlign: 'center',
+              maxWidth: 260,
+            }}
+          >
+            Your browser will ask for camera permission — allow it to see your table.
+          </p>
+          <button
+            onClick={handleStartAR}
+            style={{
+              marginTop: 8,
+              padding: '16px 40px',
+              background: '#6c63ff',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 32,
+              fontSize: 17,
+              fontWeight: 700,
+              cursor: 'pointer',
+              minHeight: 52,
+              minWidth: 160,
+            }}
+          >
+            Start AR
+          </button>
+        </div>
+      )}
 
       {/* Scanning UI overlay */}
       {scanState === 'scanning' && (
