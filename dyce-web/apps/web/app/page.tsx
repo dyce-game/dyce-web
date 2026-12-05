@@ -71,9 +71,6 @@ export default function HomePage() {
             <a
               href={appStoreUrl}
               style={badgeStyle}
-              onClick={() => {
-                /* track('download_tapped', {platform:'ios'}) — handled client-side */
-              }}
             >
               <span style={{ fontSize: 20 }}>🍎</span>
               <div style={{ textAlign: 'left', lineHeight: 1.2 }}>
