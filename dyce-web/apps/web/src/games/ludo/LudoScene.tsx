@@ -105,7 +105,7 @@ function tokenCoord(token: Token): [number, number] {
   if (token.pos === FINISHED) {
     // stack at center
     const ci = COLORS.indexOf(token.color);
-    return [[7, 7], [7, 7], [7, 7], [7, 7]][ci] ?? [7, 7];
+    return ([[7, 7], [7, 7], [7, 7], [7, 7]] as [number, number][])[ci] ?? [7, 7];
   }
   if (token.pos === YARD) {
     return YARD_COORDS[token.color][token.id] ?? [0, 0];

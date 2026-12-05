@@ -33,9 +33,9 @@ export class WebXRSession implements ARSession {
 
     // Create a hit-test source from the viewer reference space
     const viewerSpace = await this.xrSession.requestReferenceSpace('viewer');
-    this.hitTestSource = await (this.xrSession as XRSession & {
-      requestHitTestSource(opts: { space: XRReferenceSpace }): Promise<XRHitTestSource>;
-    }).requestHitTestSource({ space: viewerSpace as XRReferenceSpace });
+    this.hitTestSource = (await (this.xrSession as XRSession & {
+      requestHitTestSource(opts: { space: XRReferenceSpace }): Promise<XRHitTestSource | undefined>;
+    }).requestHitTestSource({ space: viewerSpace as XRReferenceSpace })) ?? null;
 
     this.xrSession.addEventListener('end', () => {
       this.hitTestSource?.cancel();
