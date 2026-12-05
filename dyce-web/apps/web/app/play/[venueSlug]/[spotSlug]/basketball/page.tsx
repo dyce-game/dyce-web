@@ -1,0 +1,94 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useParams } from 'next/navigation';
+import { useCallback, useState } from 'react';
+import { track } from '@/lib/analytics';
+
+const BasketballScene = dynamic(() => import('@/games/basketball/BasketballScene'), { ssr: false });
+
+export default function BasketballPage() {
+  const { venueSlug, spotSlug } = useParams<{ venueSlug: string; spotSlug: string }>();
+  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [started, setStarted] = useState(false);
+
+  const handleGameOver = useCallback(
+    async (score: number) => {
+      setFinalScore(score);
+      track('basketball_game_over', { score, venueSlug, spotSlug });
+      try {
+        await fetch('/api/scores', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ venueId: venueSlug, game: 'basketball', score }),
+        });
+      } catch {
+        // non-fatal
+      }
+    },
+    [venueSlug, spotSlug],
+  );
+
+  if (!started) {
+    return (
+      <main style={pageStyle}>
+        <div style={cardStyle}>
+          <div style={{ fontSize: 56, marginBottom: 8 }}>🏀</div>
+          <h1 style={headingStyle}>Basketball</h1>
+          <p style={subStyle}>60 seconds · swipe up to shoot · beat your score</p>
+          <div style={rulesBox}>
+            <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Scoring</div>
+            {[
+              'Make: +2 pts',
+              'Swish (perfect arc): +1 bonus',
+              '3-make streak: +1 bonus per make',
+              '5-make streak: +2 bonus per make',
+            ].map((tip) => (
+              <div key={tip} style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginBottom: 4 }}>· {tip}</div>
+            ))}
+          </div>
+          <button
+            onClick={() => {
+              track('basketball_start', { venueSlug, spotSlug });
+              setStarted(true);
+            }}
+            style={primaryBtnStyle}
+          >
+            Start →
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (finalScore !== null) {
+    return (
+      <main style={pageStyle}>
+        <div style={cardStyle}>
+          <div style={{ fontSize: 64, marginBottom: 8 }}>🏆</div>
+          <h1 style={headingStyle}>{finalScore} pts</h1>
+          <p style={subStyle}>Time's up!</p>
+          <button
+            onClick={() => { setFinalScore(null); setStarted(false); }}
+            style={primaryBtnStyle}
+          >
+            Play again
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main style={{ minHeight: '100vh', background: '#0d0d1a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px 8px' }}>
+      <BasketballScene onGameOver={handleGameOver} />
+    </main>
+  );
+}
+
+const pageStyle: React.CSSProperties = { minHeight: '100vh', background: '#0d0d1a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 20px' };
+const cardStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 12, maxWidth: 380, width: '100%' };
+const headingStyle: React.CSSProperties = { color: '#fff', fontSize: 28, fontWeight: 800, margin: 0 };
+const subStyle: React.CSSProperties = { color: 'rgba(255,255,255,0.55)', fontSize: 15, lineHeight: 1.5, margin: 0 };
+const rulesBox: React.CSSProperties = { background: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: '12px 16px', width: '100%', textAlign: 'left', marginTop: 8 };
+const primaryBtnStyle: React.CSSProperties = { display: 'inline-block', marginTop: 8, padding: '14px 36px', background: '#e67e22', color: '#fff', borderRadius: 28, fontSize: 16, fontWeight: 700, border: 'none', cursor: 'pointer', width: '100%' };

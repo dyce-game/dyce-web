@@ -106,6 +106,13 @@ const GAMES = [
     desc: '501 double-out · 2 players · pass-and-play',
     color: '#c0392b',
   },
+  {
+    slug: 'basketball',
+    name: 'Basketball',
+    emoji: '🏀',
+    desc: '60 seconds · swipe to shoot · beat your score',
+    color: '#e67e22',
+  },
 ];
 
 const waitlistMode = process.env['WAITLIST_MODE'] === 'true';
