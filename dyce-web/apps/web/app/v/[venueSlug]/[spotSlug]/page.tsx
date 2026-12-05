@@ -92,6 +92,13 @@ const GAMES = [
     desc: '2–4 players · pass-and-play · bots',
     color: '#e67e22',
   },
+  {
+    slug: 'eight-ball',
+    name: '8-Ball',
+    emoji: '🎱',
+    desc: '2 players · pass-and-play · classic pool',
+    color: '#1a7a40',
+  },
 ];
 
 const waitlistMode = process.env['WAITLIST_MODE'] === 'true';
