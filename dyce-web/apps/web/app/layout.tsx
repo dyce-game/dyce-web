@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import './globals.css';
 import { PostHogProvider } from '@/providers/PostHogProvider';
 
@@ -23,6 +24,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const isZappar = process.env['NEXT_PUBLIC_AR_TRACKER'] === 'zappar';
+
   return (
     <html lang="en">
       <body
@@ -36,6 +39,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           overscrollBehavior: 'none',
         }}
       >
+        {isZappar && (
+          <Script
+            src="https://libs.zappar.com/zappar-threejs/2.1.1/zappar-threejs.js"
+            strategy="beforeInteractive"
+          />
+        )}
         <PostHogProvider>{children}</PostHogProvider>
       </body>
     </html>
